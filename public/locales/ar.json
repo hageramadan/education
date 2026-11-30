@@ -804,6 +804,7 @@
     "unavailable": " نفذ من المخزون",
 
     "orderNotFound": "الطلب غير موجود",
+    "orderNotFoundDesc": "عذراً، لم نتمكن من العثور على هذا الطلب",
     "orderNotFoundMessage": "عذراً، لا يمكننا العثور على هذا الطلب",
     "backToOrders": "العودة إلى الطلبات",
     "refunded": "مرتجع",

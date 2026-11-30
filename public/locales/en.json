@@ -892,6 +892,7 @@
     "unavailable": "Unavailable",
   
     "orderNotFound": "Order Not Found",
+    "orderNotFoundDesc": "Sorry, we couldn't find this order",
     "orderNotFoundMessage": "Sorry, we couldn't find this order",
     "backToOrders": "Back to Orders",
     "refunded": "Refunded",
