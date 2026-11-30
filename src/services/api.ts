@@ -16,6 +16,24 @@ export function getGuestToken(): string | null {
   }
   return null;
 }
+
+export function saveGuestOrderToken(orderId: string | number, token: string): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(`guest_order_token:${orderId}`, token);
+  }
+}
+
+export function getGuestOrderToken(orderId: string | number): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(`guest_order_token:${orderId}`) || getGuestToken();
+}
+
+export function getOrderHeaders(orderId: string | number): HeadersInit {
+  const headers = new Headers(getHeaders());
+  const guestToken = getGuestOrderToken(orderId);
+  if (!getToken() && guestToken) headers.set('X-Guest-Token', guestToken);
+  return headers;
+}
 export function saveGuestToken(token: string): void {
   if (typeof window !== 'undefined') {
     localStorage.setItem('guest_cart_token', token);

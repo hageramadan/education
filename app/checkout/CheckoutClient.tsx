@@ -36,7 +36,7 @@ import PaymentMethodForm from "@/components/checkout/PaymentMethodForm";
 import NotesForm from "@/components/checkout/NotesForm";
 import OrderSummary from "@/components/checkout/OrderSummary";
 import PhoneInput from "@/components/contact/PhoneInput";
-import { getHeaders } from "@/services/api";
+import { getHeaders, getGuestToken, saveGuestOrderToken } from "@/services/api";
 
 const API_URL = "https://education.admin.t-carts.com/api";
 
@@ -267,6 +267,7 @@ const transformCartItems = (cart: any, t: any): CartItem[] => {
 
 // نوع بيانات الطلب الناجح
 interface CompletedOrderResult {
+  orderId: string | number;
   orderNumber: string | number;
   itemsCount: number;
   total: number;
@@ -402,7 +403,9 @@ const couponDiscount = cart?.coupon_discount || 0;
         });
 
         setTimeout(() => {
-          router.push(`/account/orders?order=${orderNumber}`);
+          router.push(isGuest
+            ? `/account/orders/checkout/success?order_number=${encodeURIComponent(orderNumber)}`
+            : `/account/orders?order=${encodeURIComponent(orderNumber)}`);
         }, 2000);
 
         setIsOrderCompleted(true);
@@ -427,7 +430,7 @@ const couponDiscount = cart?.coupon_discount || 0;
         return;
       }
     }
-  }, [searchParams, router, t]);
+  }, [searchParams, router, t, isGuest]);
 
   // التعديل المهم: لا تقم بإعادة التوجيه إلى الرئيسية عند فراغ السلة إذا كان الطلب قد تم بنجاح
   useEffect(() => {
@@ -832,10 +835,16 @@ const couponDiscount = cart?.coupon_discount || 0;
 
     try {
       const orderData = prepareOrderData();
+      const guestOrderToken = isGuest ? getGuestToken() : null;
       const response = await createOrder(orderData);
 
       if (response.result === true && response.data) {
         const orderNumber = response.data.order?.order_number;
+        if (guestOrderToken && response.data.order?.id) {
+          const token = response.data.order.guest_token || response.data.guest_token || guestOrderToken;
+          saveGuestOrderToken(response.data.order.id, token);
+          if (orderNumber) saveGuestOrderToken(orderNumber, token);
+        }
 
         if (response.data.redirect_url) {
           sessionStorage.setItem("payment_started", "true");
@@ -852,6 +861,7 @@ const couponDiscount = cart?.coupon_discount || 0;
         }
 
         const completedOrder: CompletedOrderResult = {
+          orderId: response.data.order.id,
           orderNumber: orderNumber || "N/A",
           itemsCount: cartItems.length,
           total: response.data.order.total_amount,
@@ -882,8 +892,12 @@ const couponDiscount = cart?.coupon_discount || 0;
 
   const handleGoToOrders = useCallback(() => {
     setShowSuccessPopup(false);
-    router.push("/account/orders");
-  }, [router]);
+    router.push(
+      isGuest && orderResult
+        ? `/account/orders/${orderResult.orderId}`
+        : "/account/orders",
+    );
+  }, [router, isGuest, orderResult]);
 
   const handleGoToHome = useCallback(() => {
     setShowSuccessPopup(false);
@@ -1452,7 +1466,7 @@ function SuccessPopup({
         </div>
 
         <div
-          className={`grid ${isGuest ? "grid-cols-1" : "grid-cols-2"} gap-2 md:gap-5 mx-auto px-4 md:px-5 mb-5`}
+          className="grid grid-cols-2 gap-2 md:gap-5 mx-auto px-4 md:px-5 mb-5"
         >
           <button
             onClick={onGoToHome}
@@ -1460,14 +1474,12 @@ function SuccessPopup({
           >
             {t("checkout.backToHome")}
           </button>
-          {!isGuest && (
-            <button
-              onClick={onGoToOrders}
-              className="w-full bg-main text-white py-2 rounded-xl font-medium hover:bg-main-dark transition"
-            >
-              {t("checkout.myOrders")}
-            </button>
-          )}
+          <button
+            onClick={onGoToOrders}
+            className="w-full bg-main text-white py-2 rounded-xl font-medium hover:bg-main-dark transition"
+          >
+            {t(isGuest ? "orders.orderDetails" : "checkout.myOrders")}
+          </button>
         </div>
       </div>
     </div>

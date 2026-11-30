@@ -873,6 +873,7 @@
     "contactInfo": "Contact Information",
     "fullName": "Full Name",
     "phoneNumber": "Phone Number",
+    "phone": "Phone Number",
     "deliveryMethod": "Delivery Method",
     "pickup": "Pickup from store",
     "delivery": "Delivery",

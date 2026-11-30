@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { CheckCircle, Loader2, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
-import { getHeaders } from "@/services/api";
+import { getHeaders, getOrderHeaders, getGuestOrderToken, saveGuestOrderToken } from "@/services/api";
 import { useTranslation } from "@/hooks/useTranslation"; // ✅ استيراد hook الترجمة
 
 const API_URL = 'https://education.admin.t-carts.com/api';
@@ -27,10 +27,13 @@ const { t, isClient } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<number | null>(null);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
 
   useEffect(() => {
       if (!isClient) return;
     const handleSuccess = async () => {
+      const guest = !getToken();
+      setIsGuest(guest);
       const orderNum = searchParams.get('order_number');
       
       if (!orderNum) {
@@ -48,7 +51,7 @@ const { t, isClient } = useTranslation();
         try {
           const response = await fetch(`${API_URL}/orders/${orderNum}`, {
             method: 'GET',
-            headers: getHeaders(),
+            headers: getOrderHeaders(orderNum),
           });
 
           if (response.ok) {
@@ -70,7 +73,7 @@ const { t, isClient } = useTranslation();
         }
 
         // ✅ محاولة 2: جلب الطلب باستخدام الـ API الرئيسي للطلبات
-        if (!foundOrder) {
+        if (!foundOrder && !guest) {
           try {
             const response = await fetch(`${API_URL}/orders`, {
               method: 'GET',
@@ -114,6 +117,12 @@ const { t, isClient } = useTranslation();
         // ✅ إذا تم العثور على الطلب
         if (foundOrder) {
           setOrderId(foundOrder.id);
+          if (guest) {
+            const token = getGuestOrderToken(orderNum);
+            if (token) saveGuestOrderToken(foundOrder.id, token);
+            setLoading(false);
+            return;
+          }
           
           toast.success(t('checkout.success.paymentSuccess'), {
             duration: 3000,
@@ -124,6 +133,10 @@ const { t, isClient } = useTranslation();
             router.push(`/account/orders/${foundOrder.id}`);
           }, 2000);
         } else {
+          if (guest) {
+            setLoading(false);
+            return;
+          }
           // ✅ إذا لم نجد الطلب، نذهب إلى قائمة الطلبات
           // toast.success(t('checkout.success.redirectingToOrders'), {
           //   duration: 3000,
@@ -174,10 +187,23 @@ const { t, isClient } = useTranslation();
           <p className="text-gray-500 mb-2">
             {t('checkout.success.orderNumber')}: <span className="font-bold text-primary">{orderNumber}</span>
           </p>
-          <p className="text-gray-400 text-sm mb-6">{t('checkout.success.redirectingToOrderDetails')}</p>
-          <div className="flex justify-center">
-            <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
-          </div>
+          {isGuest ? (
+            <div className="flex justify-center gap-3 mt-6">
+              <button onClick={() => router.push(`/account/orders/${orderId}`)} className="bg-main text-white px-6 py-3 rounded-lg">
+                {t('orders.orderDetails')}
+              </button>
+              <button onClick={() => router.push('/')} className="border border-gray-300 px-6 py-3 rounded-lg">
+                {t('checkout.backToHome')}
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="text-gray-400 text-sm mb-6">{t('checkout.success.redirectingToOrderDetails')}</p>
+              <div className="flex justify-center">
+                <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -198,14 +224,14 @@ const { t, isClient } = useTranslation();
             {t('checkout.success.orderNumber')}: <span className="font-medium">{orderNumber}</span>
           </p>
         )}
-        <p className="text-gray-400 text-sm mb-6">
+        {!isGuest && <p className="text-gray-400 text-sm mb-6">
           {t('checkout.success.redirectingToOrdersList')}
-        </p>
+        </p>}
         <button
-          onClick={() => router.push('/account/orders')}
+          onClick={() => router.push(isGuest ? '/' : '/account/orders')}
           className="bg-main text-white px-6 py-2 rounded-lg hover:bg-main-dark transition"
         >
-          {t('checkout.success.viewOrdersButton')}
+          {t(isGuest ? 'checkout.backToHome' : 'checkout.success.viewOrdersButton')}
         </button>
       </div>
     </div>
