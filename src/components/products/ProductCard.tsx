@@ -328,12 +328,14 @@ export function ProductCard({
           }}
         >
           {/* Rating Section */}
-          <div className="flex gap-1 items-center mb-1 flex-wrap">
-            <p className="text-[#77878F] text-[10px] sm:text-xs md:text-sm">({reviewsCount || 0})</p>
-            <div className="flex gap-0.5">
-              {renderStars(rating)}
+          {reviewsCount > 0 && (
+            <div className="flex gap-1 items-center mb-1 flex-wrap">
+              <p className="text-[#77878F] text-[10px] sm:text-xs md:text-sm">({reviewsCount})</p>
+              <div className="flex gap-0.5">
+                {renderStars(rating)}
+              </div>
             </div>
-          </div>
+          )}
           
           {/* Product Name */}
           <h3 

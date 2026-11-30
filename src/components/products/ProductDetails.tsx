@@ -799,22 +799,22 @@ const getMaxQuantity = (): number => {
           </div>
 
           {/* Rating */}
-          <div className="flex items-center gap-1.5 lg:mt-4">
-              {product.reviewsCount > 0 && (
- <div className="flex items-center bg-[#EDF0F8] text-[#3A4980] font-bold text-xs rounded-full px-2 py-0.5 gap-1">
-              <IoChatboxEllipsesOutline className="w-3 h-3" />
-              <span>{product.reviewsCount}</span>
-              <span>{t("product.review")}</span>
-            </div>
-              )}
-           
-            {product.avg_rating > 0 && (
-              <div className="flex items-center bg-[#FFF5F4] text-[#FA6054] font-bold text-xs rounded-full px-2 py-0.5 gap-1">
-                <FaRegStar className="w-2.5 h-2.5" />
-                <span>{product.avg_rating}</span>
+          {product.reviewsCount > 0 && (
+            <div className="flex items-center gap-1.5 lg:mt-4">
+              <div className="flex items-center bg-[#EDF0F8] text-[#3A4980] font-bold text-xs rounded-full px-2 py-0.5 gap-1">
+                <IoChatboxEllipsesOutline className="w-3 h-3" />
+                <span>{product.reviewsCount}</span>
+                <span>{t("product.review")}</span>
               </div>
-            )}
-          </div>
+
+              {product.avg_rating > 0 && (
+                <div className="flex items-center bg-[#FFF5F4] text-[#FA6054] font-bold text-xs rounded-full px-2 py-0.5 gap-1">
+                  <FaRegStar className="w-2.5 h-2.5" />
+                  <span>{product.avg_rating}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* ===== Color Selection ===== */}
           {product.has_variants && availableColors.length > 0 && (
